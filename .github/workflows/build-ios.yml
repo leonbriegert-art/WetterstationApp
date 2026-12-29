@@ -1,0 +1,109 @@
+
+name: Build Wetterstation iOS IPA
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+
+    name: Create unsigned iPhone IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+
+      # 1. Projekt herunterladen
+      - name: Checkout project
+        uses: actions/checkout@v7
+
+      # 2. Node.js einrichten
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # 3. Xcode auswählen
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+
+      # 4. JavaScript-Abhängigkeiten installieren
+      - name: Install dependencies
+        run: npm ci
+
+      # 5. Native iPhone-App erzeugen
+      - name: Generate iOS project
+        run: npx expo prebuild --platform ios --clean
+
+      # 6. CocoaPods installieren
+      - name: Install CocoaPods
+        run: |
+          cd ios
+          pod install --repo-update
+
+      # 7. Xcode-Build ohne Apple-Signierung
+      - name: Build iOS application
+        run: |
+          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" -print -quit)
+
+          if [ -z "$WORKSPACE" ]; then
+            echo "FEHLER: Xcode Workspace nicht gefunden!"
+            exit 1
+          fi
+
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+
+          echo "Workspace: $WORKSPACE"
+          echo "Scheme: $SCHEME"
+
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      # 8. IPA-Datei erstellen
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" \
+            -maxdepth 1 -name "*.app" -print -quit)
+
+          if [ -z "$APP_PATH" ]; then
+            echo "FEHLER: App-Datei wurde nicht gefunden!"
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+
+          ditto "$APP_PATH" \
+            "$RUNNER_TEMP/ipa/Payload/$(basename "$APP_PATH")"
+
+          cd "$RUNNER_TEMP/ipa"
+
+          zip -qry "$GITHUB_WORKSPACE/Wetterstation-unsigned.ipa" Payload
+
+          echo "IPA erfolgreich erstellt!"
+
+      # 9. IPA zum Download bereitstellen
+      - name: Upload IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: Wetterstation-unsigned-IPA
+          path: Wetterstation-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

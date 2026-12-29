@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Wetterstation",
+    "slug": "wetterstation",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "de.altmadlitz.wetterstation",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "Die Wetterstation-App benötigt Bluetooth, um sich mit deinem ESP32 zu verbinden und Wetterdaten zu empfangen."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "react-native-ble-plx",
+        {
+          "bluetoothAlwaysPermission": "Die Wetterstation-App benötigt Bluetooth, um sich mit deinem ESP32 zu verbinden."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c843a7e6-ee21-4034-a4b7-fc6d973c41ff"
+      }
+    }
+  }
+}
